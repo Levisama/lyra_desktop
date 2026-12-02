@@ -1,8 +1,10 @@
 import http from 'node:http';
 import { createOpencodeClient } from './opencode-client.js';
+import { createStore } from './store.js';
 
 const PORT = Number(process.env.LYRA_DAEMON_PORT || 8787);
 const client = createOpencodeClient();
+const store = createStore();
 let currentSessionId = null;
 let currentModel = null; // { providerID, id }
 let modelCatalog = [];
@@ -135,10 +137,11 @@ async function promptWithFallback(sessionId, text) {
 
   for (let i = 0; i < chain.length; i++) {
     const model = chain[i];
-    tried.push(modelKey(model));
+    const key = modelKey(model);
+    tried.push(key);
+    const started = Date.now();
     try {
-      // set model on session (best effort)
-      try { await client.setSessionModel(sessionId, model); } catch (e) { console.warn('[lyra-daemon] setSessionModel failed', modelKey(model), e.message); }
+      try { await client.setSessionModel(sessionId, model); } catch (e) { console.warn('[lyra-daemon] setSessionModel failed', key, e.message); }
       const before = await client.getMessages(sessionId);
       const beforeList = Array.isArray(before) ? before : (before?.data ?? []);
       const beforeIds = new Set(beforeList.map((m) => m?.id).filter(Boolean));
@@ -148,18 +151,17 @@ async function promptWithFallback(sessionId, text) {
       const reply = await waitForAssistantReply(sessionId, beforeIds);
       const m = reply.raw?.model;
       const used = m ? { providerID: m.providerID || model.providerID, id: m.id || m.modelID || model.id } : model;
+      const usedKey = modelKey(used);
       currentModel = used;
-      return {
-        text: reply.text,
-        model: modelKey(used),
-        elapsedMs: reply.elapsedMs,
-        fallback: i > 0 ? { from: tried[0], to: modelKey(used), tried } : null
-      };
+      const fallback = i > 0 ? { from: tried[0], to: usedKey, tried } : null;
+      if (fallback) store.logModelEvent({ sessionId, fromModel: tried[0], toModel: usedKey, reason: lastErr?.message || 'fallback' });
+      store.logMessage({ sessionId, role: 'assistant', model: usedKey, latencyMs: Date.now() - started, fallbackFrom: fallback?.from, fallbackTo: fallback?.to, ok: true });
+      return { text: reply.text, model: usedKey, elapsedMs: reply.elapsedMs, fallback };
     } catch (err) {
       lastErr = err;
-      console.error('[lyra-daemon] prompt failed', modelKey(model), err.status, err.message);
+      console.error('[lyra-daemon] prompt failed', key, err.status, err.message);
+      store.logMessage({ sessionId, role: 'assistant', model: key, latencyMs: Date.now() - started, ok: false, error: err.message });
       if (!isFallbackError(err) || i === chain.length - 1) break;
-      // continue to next model
     }
   }
   throw lastErr || new Error('Error desconocido al consultar OpenCode');
@@ -197,6 +199,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req);
       const session = await client.createSession({ title: body.title || 'Lyra Desktop' });
       currentSessionId = session.id;
+      store.saveSession({ id: session.id, opencodeSessionId: session.id, title: session.title || body.title || 'Lyra Desktop' });
       if (currentModel) {
         try { await client.setSessionModel(session.id, currentModel); } catch {}
       }
@@ -209,8 +212,19 @@ const server = http.createServer(async (req, res) => {
       if (!text) return json(res, 400, { error: 'text requerido' });
       const sessionId = body.sessionId || currentSessionId;
       if (!sessionId) return json(res, 400, { error: 'sessionId requerido' });
+      store.logMessage({ sessionId, role: 'user', model: modelKey(currentModel), ok: true });
       const result = await promptWithFallback(sessionId, text);
       return json(res, 200, { sessionId, ...result });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/stats') {
+      return json(res, 200, { ok: true, db: store.path, ...store.stats() });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/feedback') {
+      const body = await readBody(req);
+      store.addFeedback({ sessionId: body.sessionId || currentSessionId, messageMetaId: body.messageMetaId, rating: body.rating, note: body.note });
+      return json(res, 200, { ok: true });
     }
 
     return json(res, 404, { error: 'Not found' });
