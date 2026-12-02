@@ -26,32 +26,50 @@ async function readBody(req) {
 
 function textFromMessage(msg) {
   if (!msg) return '';
-  if (typeof msg.text === 'string') return msg.text;
-  const p = msg.payload ?? msg;
-  if (typeof p.text === 'string') return p.text;
-  if (Array.isArray(p.parts)) {
-    return p.parts.map((part) => part?.text || part?.content || '').filter(Boolean).join('\n');
-  }
-  if (Array.isArray(msg.parts)) {
-    return msg.parts.map((part) => part?.text || part?.content || '').filter(Boolean).join('\n');
-  }
-  if (typeof p.content === 'string') return p.content;
+  const pickParts = (parts) => {
+    if (!Array.isArray(parts)) return '';
+    return parts
+      .filter((part) => part && (part.type === 'text' || typeof part.text === 'string'))
+      .map((part) => part.text || part.content || '')
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+  };
+
+  if (typeof msg.text === 'string' && msg.text.trim()) return msg.text.trim();
+  if (typeof msg.content === 'string' && msg.content.trim()) return msg.content.trim();
+
+  const contentText = pickParts(msg.content);
+  if (contentText) return contentText;
+  const partsText = pickParts(msg.parts);
+  if (partsText) return partsText;
+
+  const p = msg.payload ?? {};
+  if (typeof p.text === 'string' && p.text.trim()) return p.text.trim();
+  if (typeof p.content === 'string' && p.content.trim()) return p.content.trim();
+  const pContent = pickParts(p.content);
+  if (pContent) return pContent;
+  const pParts = pickParts(p.parts);
+  if (pParts) return pParts;
+
   return '';
 }
 
-async function waitForAssistantReply(sessionId, afterCount, timeoutMs = 120000) {
+async function waitForAssistantReply(sessionId, afterCount, timeoutMs = 180000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const messages = await client.getMessages(sessionId);
     const list = Array.isArray(messages) ? messages : (messages?.data ?? []);
     if (list.length > afterCount) {
-      const assistant = [...list].reverse().find((m) => (m.type === 'assistant' || m.role === 'assistant'));
-      if (assistant) {
-        const text = textFromMessage(assistant).trim();
-        if (text) return { text, raw: assistant, count: list.length, elapsedMs: Date.now() - start };
+      for (let i = list.length - 1; i >= 0; i--) {
+        const m = list[i];
+        if (m?.type === 'assistant' || m?.role === 'assistant') {
+          const text = textFromMessage(m).trim();
+          if (text) return { text, raw: m, count: list.length, elapsedMs: Date.now() - start };
+        }
       }
     }
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 700));
   }
   throw new Error('Timeout esperando respuesta de OpenCode');
 }
@@ -84,7 +102,10 @@ const server = http.createServer(async (req, res) => {
       const beforeList = Array.isArray(before) ? before : (before?.data ?? []);
       await client.promptSession(sessionId, { text });
       const reply = await waitForAssistantReply(sessionId, beforeList.length);
-      return json(res, 200, { sessionId, text: reply.text, model: currentModel });
+      const m = reply.raw?.model;
+      const model = m ? `${m.providerID || 'opencode'}/${m.id || m.modelID || 'unknown'}` : currentModel;
+      currentModel = model;
+      return json(res, 200, { sessionId, text: reply.text, model, elapsedMs: reply.elapsedMs });
     }
 
     return json(res, 404, { error: 'Not found' });

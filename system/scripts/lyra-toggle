@@ -1,28 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 APP_DIR="$HOME/Projects/lyra"
-WIN_NAME="Lyra"
+LOG="/tmp/lyra-toggle.log"
 
-# Find Lyra window (by name/class)
-WIN_ID=$(wmctrl -lx 2>/dev/null | awk 'tolower($0) ~ /lyra/ {print $1; exit}')
+log(){ echo "$(date '+%F %T') $*" >> "$LOG"; }
+
+# Try to find Lyra window by class or name
+WIN_ID=$(wmctrl -lx 2>/dev/null | awk 'tolower($0) ~ /lyra|lyra-desktop/ {print $1; exit}')
+if [ -z "${WIN_ID:-}" ]; then
+  WIN_ID=$(xdotool search --name "Lyra" 2>/dev/null | head -1 || true)
+fi
 
 if [ -n "${WIN_ID:-}" ]; then
   ACTIVE=$(xdotool getactivewindow 2>/dev/null || true)
   WIN_DEC=$(printf "%d" "$WIN_ID" 2>/dev/null || echo "")
+  log "found window WIN_ID=$WIN_ID ACTIVE=$ACTIVE"
   if [ -n "$ACTIVE" ] && [ -n "$WIN_DEC" ] && [ "$ACTIVE" = "$WIN_DEC" ]; then
     xdotool windowminimize "$ACTIVE" >/dev/null 2>&1 || wmctrl -i -r "$WIN_ID" -b add,hidden
+    log "minimized"
   else
-    wmctrl -i -a "$WIN_ID" >/dev/null 2>&1 || xdotool windowactivate "$WIN_DEC"
+    wmctrl -i -a "$WIN_ID" >/dev/null 2>&1 || xdotool windowactivate --sync "$WIN_DEC" >/dev/null 2>&1 || true
+    log "activated"
   fi
   exit 0
 fi
 
-# Not running: start daemon if needed, then desktop dev
+log "no window found, launching"
+
 if ! curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1; then
   (cd "$APP_DIR" && nohup node apps/daemon/src/index.js > /tmp/lyra-daemon.log 2>&1 &)
   sleep 1
 fi
 
-# Start Tauri dev (Phase 0 PoC)
 (cd "$APP_DIR/apps/desktop" && nohup npm run tauri dev > /tmp/lyra-desktop.log 2>&1 &)
+log "launch requested"

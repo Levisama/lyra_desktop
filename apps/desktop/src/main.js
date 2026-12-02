@@ -46,10 +46,10 @@ async function init() {
   try {
     const health = await api('/health');
     statusEl.textContent = 'Conectado a OpenCode';
-    modelBadge.textContent = `modelo: ${health.model || '-'}`;
+    modelBadge.textContent = `modelo: ${health.model || 'automático'}`;
     const session = await api('/session', { method: 'POST', body: JSON.stringify({ title: 'Lyra Desktop' }) });
     sessionId = session.id;
-    sessionBadge.textContent = `sesión: ${sessionId.slice(0, 12)}`;
+    sessionBadge.textContent = 'sesión: activa';
   } catch (err) {
     statusEl.textContent = `Error: ${err.message}`;
   }
