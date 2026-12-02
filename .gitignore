@@ -11,5 +11,5 @@ Thumbs.db
 *.db-shm
 *.db-wal
 
-src-tauri/gen/
-.vite/
+apps/desktop/src-tauri/gen/
+apps/desktop/.vite/
