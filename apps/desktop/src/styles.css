@@ -18,7 +18,7 @@ html, body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: "SF Pro Display", "SF Pro Text", "San Francisco Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-family: "San Francisco Display", "San Francisco Text", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .app {
