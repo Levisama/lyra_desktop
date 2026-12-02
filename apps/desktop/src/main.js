@@ -6,9 +6,8 @@ const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const statusEl = document.getElementById('status');
 const modelBadge = document.getElementById('modelBadge');
-const sessionBadge = document.getElementById('sessionBadge');
 const halo = document.getElementById('halo');
-const minBtn = document.getElementById('minBtn');
+const closeBtn = document.getElementById('closeBtn');
 
 const DAEMON = import.meta.env.VITE_LYRA_DAEMON || 'http://127.0.0.1:8787';
 let sessionId = null;
@@ -50,7 +49,6 @@ async function init() {
     modelBadge.textContent = `modelo: ${health.model || 'automático'}`;
     const session = await api('/session', { method: 'POST', body: JSON.stringify({ title: 'Lyra Desktop' }) });
     sessionId = session.id;
-    sessionBadge.textContent = 'sesión: activa';
   } catch (err) {
     statusEl.textContent = `Error: ${err.message}`;
   }
@@ -97,6 +95,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
 
-minBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); minimizeWindow(); });
+async function closeWindow() {
+  try { await getCurrentWindow().close(); } catch (err) { console.error('close failed', err); }
+}
+
+closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeWindow(); });
 
 init().then(() => inputEl.focus()).catch(() => inputEl.focus());

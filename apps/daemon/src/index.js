@@ -61,7 +61,7 @@ async function waitForAssistantReply(sessionId, afterCount, timeoutMs = 180000) 
     const messages = await client.getMessages(sessionId);
     const list = Array.isArray(messages) ? messages : (messages?.data ?? []);
     if (list.length > afterCount) {
-      for (let i = list.length - 1; i >= 0; i--) {
+      for (let i = list.length - 1; i >= afterCount; i--) {
         const m = list[i];
         if (m?.type === 'assistant' || m?.role === 'assistant') {
           const text = textFromMessage(m).trim();
