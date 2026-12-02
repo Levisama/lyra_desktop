@@ -44,6 +44,16 @@ async function api(path, options = {}) {
 
 async function init() {
   try {
+    const win = getCurrentWindow();
+    await win.onCloseRequested(async (event) => {
+      event.preventDefault();
+      await hideWindow();
+    });
+  } catch (err) {
+    console.warn('onCloseRequested not available', err);
+  }
+
+  try {
     const health = await api('/health');
     statusEl.textContent = 'Conectado a OpenCode';
     modelBadge.textContent = `modelo: ${health.model || 'automático'}`;
@@ -95,10 +105,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
 
-async function closeWindow() {
-  try { await getCurrentWindow().close(); } catch (err) { console.error('close failed', err); }
+async function hideWindow() {
+  try { await getCurrentWindow().minimize(); } catch (err) { console.error('minimize failed', err); }
 }
 
-closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeWindow(); });
+closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hideWindow(); });
 
 init().then(() => inputEl.focus()).catch(() => inputEl.focus());

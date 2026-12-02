@@ -1,0 +1,14 @@
+[Unit]
+Description=Lyra Desktop Assistant Daemon
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Projects/lyra
+ExecStart=/usr/bin/node %h/Projects/lyra/apps/daemon/src/index.js
+Restart=on-failure
+RestartSec=2
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=default.target

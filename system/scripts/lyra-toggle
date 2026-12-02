@@ -3,6 +3,8 @@ set -euo pipefail
 
 export PATH="$HOME/.cargo/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 APP_DIR="$HOME/Projects/lyra"
+BIN="$APP_DIR/apps/desktop/src-tauri/target/debug/lyra-desktop"
+BIN_RELEASE="$APP_DIR/apps/desktop/src-tauri/target/release/lyra-desktop"
 LOG="/tmp/lyra-toggle.log"
 log(){ echo "$(date '+%F %T') $*" >> "$LOG"; }
 
@@ -28,9 +30,19 @@ if [ -n "${WIN_ID:-}" ]; then
 fi
 
 log "no window found, launching"
+# Ensure daemon is up (systemd should handle it, but be resilient)
 if ! curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1; then
-  (cd "$APP_DIR" && nohup node apps/daemon/src/index.js > /tmp/lyra-daemon.log 2>&1 &)
+  systemctl --user start lyra-daemon.service >/dev/null 2>&1 || true
   sleep 1
 fi
-(cd "$APP_DIR/apps/desktop" && nohup npm run tauri dev > /tmp/lyra-desktop.log 2>&1 &)
-log "launch requested"
+
+if [ -x "$BIN_RELEASE" ]; then
+  (nohup "$BIN_RELEASE" > /tmp/lyra-desktop.log 2>&1 &)
+  log "launched release binary"
+elif [ -x "$BIN" ]; then
+  (nohup "$BIN" > /tmp/lyra-desktop.log 2>&1 &)
+  log "launched debug binary"
+else
+  (cd "$APP_DIR/apps/desktop" && nohup npm run tauri dev > /tmp/lyra-desktop.log 2>&1 &)
+  log "launched tauri dev fallback"
+fi
