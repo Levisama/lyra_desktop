@@ -1,6 +1,7 @@
 :root {
-  --bg: rgba(11, 16, 32, 0.84);
-  --panel: rgba(20, 26, 46, 0.92);
+  --bg: #0b1020;
+  --panel: #141a2e;
+  --panel-2: #1a2238;
   --text: #f5f7ff;
   --muted: #a9b4cc;
   --accent: #7c5cff;
@@ -8,21 +9,19 @@
   --ok: #4ade80;
   --warn: #fbbf24;
   --danger: #f87171;
-  --radius: 20px;
+  --radius: 16px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: transparent; font-family: Inter, Cantarell, Noto Sans, sans-serif; color: var(--text); }
-body { padding: 12px; }
+html, body { margin: 0; height: 100%; background: var(--bg); font-family: Inter, Cantarell, Noto Sans, sans-serif; color: var(--text); }
+body { padding: 0; }
 .app {
-  height: calc(100vh - 24px);
+  height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: linear-gradient(180deg, rgba(20,26,46,.96), rgba(11,16,32,.88));
-  border: 1px solid rgba(124,92,255,.25);
-  border-radius: var(--radius);
-  box-shadow: 0 20px 60px rgba(0,0,0,.45);
+  background: linear-gradient(180deg, #151c31 0%, #0b1020 100%);
+  border: 1px solid rgba(124,92,255,.22);
+  border-radius: 0;
   overflow: hidden;
-  backdrop-filter: blur(14px);
 }
 .header { display:flex; justify-content:space-between; gap:16px; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,.06); }
 .brand { display:flex; gap:12px; align-items:center; }

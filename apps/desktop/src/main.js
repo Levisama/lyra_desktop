@@ -78,23 +78,22 @@ async function send() {
 }
 
 sendBtn.addEventListener('click', send);
-async function hideWindow() {
+async function minimizeWindow() {
   try {
     const win = getCurrentWindow();
-    await win.hide();
+    await win.minimize();
   } catch (err) {
-    console.error('hide failed', err);
-    try { await getCurrentWindow().minimize(); } catch {}
+    console.error('minimize failed', err);
   }
 }
 
 inputEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-  if (e.key === 'Escape') { e.preventDefault(); hideWindow(); }
+  if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { e.preventDefault(); hideWindow(); }
+  if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
 
 init().then(() => inputEl.focus()).catch(() => inputEl.focus());

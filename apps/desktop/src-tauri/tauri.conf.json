@@ -14,13 +14,15 @@
       {
         "label": "main",
         "title": "Lyra",
-        "width": 760,
+        "width": 720,
         "height": 560,
         "resizable": true,
         "decorations": false,
-        "transparent": true,
+        "transparent": false,
         "alwaysOnTop": true,
-        "center": true,
+        "center": false,
+        "x": 620,
+        "y": 40,
         "visible": true,
         "shadow": true
       }
