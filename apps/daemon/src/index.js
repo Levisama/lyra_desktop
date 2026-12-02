@@ -55,18 +55,16 @@ function textFromMessage(msg) {
   return '';
 }
 
-async function waitForAssistantReply(sessionId, afterCount, timeoutMs = 180000) {
+async function waitForAssistantReply(sessionId, beforeIds = new Set(), timeoutMs = 180000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const messages = await client.getMessages(sessionId);
     const list = Array.isArray(messages) ? messages : (messages?.data ?? []);
-    if (list.length > afterCount) {
-      for (let i = list.length - 1; i >= afterCount; i--) {
-        const m = list[i];
-        if (m?.type === 'assistant' || m?.role === 'assistant') {
-          const text = textFromMessage(m).trim();
-          if (text) return { text, raw: m, count: list.length, elapsedMs: Date.now() - start };
-        }
+    for (const m of list) {
+      if (!m || beforeIds.has(m.id)) continue;
+      if (m.type === 'assistant' || m.role === 'assistant') {
+        const text = textFromMessage(m).trim();
+        if (text) return { text, raw: m, count: list.length, elapsedMs: Date.now() - start };
       }
     }
     await new Promise((r) => setTimeout(r, 700));
@@ -100,8 +98,9 @@ const server = http.createServer(async (req, res) => {
 
       const before = await client.getMessages(sessionId);
       const beforeList = Array.isArray(before) ? before : (before?.data ?? []);
+      const beforeIds = new Set(beforeList.map((m) => m?.id).filter(Boolean));
       await client.promptSession(sessionId, { text });
-      const reply = await waitForAssistantReply(sessionId, beforeList.length);
+      const reply = await waitForAssistantReply(sessionId, beforeIds);
       const m = reply.raw?.model;
       const model = m ? `${m.providerID || 'opencode'}/${m.id || m.modelID || 'unknown'}` : currentModel;
       currentModel = model;
