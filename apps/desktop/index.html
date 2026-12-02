@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lyra</title>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header class="header">
+        <div class="brand">
+          <div class="halo" id="halo"></div>
+          <div>
+            <div class="title">LYRA</div>
+            <div class="subtitle" id="status">Conectando con OpenCode...</div>
+          </div>
+        </div>
+        <div class="meta">
+          <span id="modelBadge" class="badge">modelo: -</span>
+          <span id="sessionBadge" class="badge">sesión: -</span>
+        </div>
+      </header>
+
+      <main id="messages" class="messages">
+        <div class="msg assistant">
+          <div class="bubble">Hola, soy Lyra. ¿Qué necesitas en tu sistema?</div>
+        </div>
+      </main>
+
+      <footer class="composer">
+        <textarea id="input" rows="2" placeholder="Escribe un problema o una acción..."></textarea>
+        <div class="actions">
+          <div class="hints">Enter enviar · Shift+Enter salto · Esc ocultar</div>
+          <button id="sendBtn" class="send">Enviar</button>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

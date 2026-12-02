@@ -1,0 +1,86 @@
+import './styles.css';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const statusEl = document.getElementById('status');
+const modelBadge = document.getElementById('modelBadge');
+const sessionBadge = document.getElementById('sessionBadge');
+const halo = document.getElementById('halo');
+
+const DAEMON = import.meta.env.VITE_LYRA_DAEMON || 'http://127.0.0.1:8787';
+let sessionId = null;
+let busy = false;
+
+function addMessage(role, text) {
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  messagesEl.appendChild(wrap);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return bubble;
+}
+
+function setBusy(value) {
+  busy = value;
+  sendBtn.disabled = value;
+  halo.classList.toggle('thinking', value);
+  statusEl.textContent = value ? 'Pensando...' : 'Conectado a OpenCode';
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(`${DAEMON}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+async function init() {
+  try {
+    const health = await api('/health');
+    statusEl.textContent = 'Conectado a OpenCode';
+    modelBadge.textContent = `modelo: ${health.model || '-'}`;
+    const session = await api('/session', { method: 'POST', body: JSON.stringify({ title: 'Lyra Desktop' }) });
+    sessionId = session.id;
+    sessionBadge.textContent = `sesión: ${sessionId.slice(0, 12)}`;
+  } catch (err) {
+    statusEl.textContent = `Error: ${err.message}`;
+  }
+}
+
+async function send() {
+  const text = inputEl.value.trim();
+  if (!text || busy) return;
+  addMessage('user', text);
+  inputEl.value = '';
+  setBusy(true);
+  const assistantBubble = addMessage('assistant', '...');
+  try {
+    const result = await api('/prompt', {
+      method: 'POST',
+      body: JSON.stringify({ sessionId, text })
+    });
+    assistantBubble.textContent = result.text || '(sin respuesta)';
+    if (result.model) modelBadge.textContent = `modelo: ${result.model}`;
+  } catch (err) {
+    assistantBubble.textContent = `Error: ${err.message}`;
+    statusEl.textContent = 'Error al consultar OpenCode';
+  } finally {
+    setBusy(false);
+  }
+}
+
+sendBtn.addEventListener('click', send);
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  if (e.key === 'Escape') { getCurrentWindow().hide().catch(() => {}); }
+});
+
+init();

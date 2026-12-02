@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="$HOME/Projects/lyra"
+WIN_NAME="Lyra"
+
+# Find Lyra window (by name/class)
+WIN_ID=$(wmctrl -lx 2>/dev/null | awk 'tolower($0) ~ /lyra/ {print $1; exit}')
+
+if [ -n "${WIN_ID:-}" ]; then
+  ACTIVE=$(xdotool getactivewindow 2>/dev/null || true)
+  WIN_DEC=$(printf "%d" "$WIN_ID" 2>/dev/null || echo "")
+  if [ -n "$ACTIVE" ] && [ -n "$WIN_DEC" ] && [ "$ACTIVE" = "$WIN_DEC" ]; then
+    xdotool windowminimize "$ACTIVE" >/dev/null 2>&1 || wmctrl -i -r "$WIN_ID" -b add,hidden
+  else
+    wmctrl -i -a "$WIN_ID" >/dev/null 2>&1 || xdotool windowactivate "$WIN_DEC"
+  fi
+  exit 0
+fi
+
+# Not running: start daemon if needed, then desktop dev
+if ! curl -fsS http://127.0.0.1:8787/health >/dev/null 2>&1; then
+  (cd "$APP_DIR" && nohup node apps/daemon/src/index.js > /tmp/lyra-daemon.log 2>&1 &)
+  sleep 1
+fi
+
+# Start Tauri dev (Phase 0 PoC)
+(cd "$APP_DIR/apps/desktop" && nohup npm run tauri dev > /tmp/lyra-desktop.log 2>&1 &)
