@@ -8,6 +8,8 @@ const statusEl = document.getElementById('status');
 const modelBadge = document.getElementById('modelBadge');
 const halo = document.getElementById('halo');
 const closeBtn = document.getElementById('closeBtn');
+const minBtn = document.getElementById('minBtn');
+const maxBtn = document.getElementById('maxBtn');
 
 const DAEMON = import.meta.env.VITE_LYRA_DAEMON || 'http://127.0.0.1:8787';
 let sessionId = null;
@@ -28,7 +30,7 @@ function addMessage(role, text) {
 function setBusy(value) {
   busy = value;
   sendBtn.disabled = value;
-  halo.classList.toggle('thinking', value);
+  halo?.classList?.toggle('thinking', value);
   statusEl.textContent = value ? 'Pensando...' : 'Conectado a OpenCode';
 }
 
@@ -43,16 +45,6 @@ async function api(path, options = {}) {
 }
 
 async function init() {
-  try {
-    const win = getCurrentWindow();
-    await win.onCloseRequested(async (event) => {
-      event.preventDefault();
-      await hideWindow();
-    });
-  } catch (err) {
-    console.warn('onCloseRequested not available', err);
-  }
-
   try {
     const health = await api('/health');
     statusEl.textContent = 'Conectado a OpenCode';
@@ -105,10 +97,19 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
 
-async function hideWindow() {
-  try { await getCurrentWindow().minimize(); } catch (err) { console.error('minimize failed', err); }
+async function closeWindow() {
+  try { await getCurrentWindow().close(); } catch (err) { console.error('close failed', err); }
 }
 
-closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hideWindow(); });
+closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeWindow(); });
+minBtn?.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation(); minimizeWindow(); });
+maxBtn?.addEventListener('click', async (e) => {
+  e.preventDefault(); e.stopPropagation();
+  try {
+    const win = getCurrentWindow();
+    const maximized = await win.isMaximized();
+    if (maximized) await win.unmaximize(); else await win.maximize();
+  } catch (err) { console.error('maximize failed', err); }
+});
 
 init().then(() => inputEl.focus()).catch(() => inputEl.focus());

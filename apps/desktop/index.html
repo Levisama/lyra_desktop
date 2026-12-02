@@ -8,16 +8,17 @@
   <body>
     <div id="app" class="app">
       <header class="header" data-tauri-drag-region>
-        <div class="brand" data-tauri-drag-region>
-          <div class="halo" id="halo"></div>
-          <div>
-            <div class="title">LYRA</div>
-            <div class="subtitle" id="status">Conectando con OpenCode...</div>
-          </div>
+        <div class="traffic" data-tauri-drag-region="false">
+          <button id="closeBtn" class="tl tl-close" title="Cerrar"></button>
+          <button id="minBtn" class="tl tl-min" title="Minimizar (Esc)"></button>
+          <button id="maxBtn" class="tl tl-max" title="Zoom"></button>
         </div>
-        <div class="meta">
+        <div class="titlebar" data-tauri-drag-region>
+          <span class="title">Lyra</span>
+          <span class="subtitle" id="status">Conectando con OpenCode...</span>
+        </div>
+        <div class="meta" data-tauri-drag-region="false">
           <span id="modelBadge" class="badge">modelo: automático</span>
-          <button id="closeBtn" class="icon-btn" data-tauri-drag-region="false" title="Ocultar">✕</button>
         </div>
       </header>
 
