@@ -5,7 +5,7 @@ const messagesEl = document.getElementById('messages');
 const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const statusEl = document.getElementById('status');
-const modelBadge = document.getElementById('modelBadge');
+const modelSelect = document.getElementById('modelSelect');
 const halo = document.getElementById('halo');
 const closeBtn = document.getElementById('closeBtn');
 const minBtn = document.getElementById('minBtn');
@@ -44,11 +44,34 @@ async function api(path, options = {}) {
   return data;
 }
 
+async function loadModels() {
+  try {
+    const data = await api('/models');
+    const current = data.current || '';
+    modelSelect.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = 'modelo: automático';
+    modelSelect.appendChild(auto);
+    for (const m of (data.models || [])) {
+      const opt = document.createElement('option');
+      opt.value = m.key;
+      opt.textContent = m.key;
+      if (m.key === current) opt.selected = true;
+      modelSelect.appendChild(opt);
+    }
+    if (!current) auto.selected = true;
+  } catch (err) {
+    console.warn('loadModels failed', err);
+  }
+}
+
 async function init() {
   try {
     const health = await api('/health');
     statusEl.textContent = 'Conectado a OpenCode';
-    modelBadge.textContent = `modelo: ${health.model || 'automático'}`;
+    await loadModels();
+    if (health.model) modelSelect.value = health.model;
     const session = await api('/session', { method: 'POST', body: JSON.stringify({ title: 'Lyra Desktop' }) });
     sessionId = session.id;
   } catch (err) {
@@ -69,7 +92,10 @@ async function send() {
       body: JSON.stringify({ sessionId, text })
     });
     assistantBubble.textContent = result.text || '(sin respuesta)';
-    if (result.model) modelBadge.textContent = `modelo: ${result.model}`;
+    if (result.model) modelSelect.value = result.model;
+    if (result.fallback) {
+      statusEl.textContent = `Fallback: ${result.fallback.from} → ${result.fallback.to}`;
+    }
   } catch (err) {
     assistantBubble.textContent = `Error: ${err.message}`;
     statusEl.textContent = 'Error al consultar OpenCode';
@@ -102,6 +128,17 @@ async function closeWindow() {
 }
 
 closeBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); closeWindow(); });
+
+modelSelect?.addEventListener('change', async () => {
+  const value = modelSelect.value;
+  if (!value) return;
+  try {
+    await api('/model', { method: 'POST', body: JSON.stringify({ model: value }) });
+    statusEl.textContent = `Modelo: ${value}`;
+  } catch (err) {
+    statusEl.textContent = `Error modelo: ${err.message}`;
+  }
+});
 minBtn?.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation(); minimizeWindow(); });
 maxBtn?.addEventListener('click', async (e) => {
   e.preventDefault(); e.stopPropagation();

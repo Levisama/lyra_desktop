@@ -72,6 +72,10 @@ export function createOpencodeClient() {
       method: 'POST',
       body: JSON.stringify(body)
     })),
+    setSessionModel: async (sessionID, model) => unwrap(await request(baseUrl, authHeader, `/api/session/${encodeURIComponent(sessionID)}/model`, {
+      method: 'POST',
+      body: JSON.stringify({ model })
+    })),
     getMessages: async (sessionID) => unwrap(await request(baseUrl, authHeader, `/api/session/${encodeURIComponent(sessionID)}/message`))
   };
 }
