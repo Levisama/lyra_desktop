@@ -44,12 +44,14 @@ async function waitForAssistantReply(sessionId, afterCount, timeoutMs = 120000) 
   while (Date.now() - start < timeoutMs) {
     const messages = await client.getMessages(sessionId);
     const list = Array.isArray(messages) ? messages : (messages?.data ?? []);
-    const assistant = [...list].reverse().find((m) => (m.type === 'assistant' || m.role === 'assistant'));
-    if (assistant && list.length > afterCount) {
-      const text = textFromMessage(assistant);
-      if (text) return { text, raw: assistant, count: list.length };
+    if (list.length > afterCount) {
+      const assistant = [...list].reverse().find((m) => (m.type === 'assistant' || m.role === 'assistant'));
+      if (assistant) {
+        const text = textFromMessage(assistant).trim();
+        if (text) return { text, raw: assistant, count: list.length, elapsedMs: Date.now() - start };
+      }
     }
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 600));
   }
   throw new Error('Timeout esperando respuesta de OpenCode');
 }
