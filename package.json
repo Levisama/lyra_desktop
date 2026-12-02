@@ -1,0 +1,13 @@
+{
+  "name": "lyra",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "daemon:start": "npm run start --workspace @lyra/daemon",
+    "daemon:check": "npm run check:opencode --workspace @lyra/daemon"
+  }
+}
