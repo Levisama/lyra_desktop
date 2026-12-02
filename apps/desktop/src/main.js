@@ -8,6 +8,7 @@ const statusEl = document.getElementById('status');
 const modelBadge = document.getElementById('modelBadge');
 const sessionBadge = document.getElementById('sessionBadge');
 const halo = document.getElementById('halo');
+const minBtn = document.getElementById('minBtn');
 
 const DAEMON = import.meta.env.VITE_LYRA_DAEMON || 'http://127.0.0.1:8787';
 let sessionId = null;
@@ -95,5 +96,7 @@ inputEl.addEventListener('keydown', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { e.preventDefault(); minimizeWindow(); }
 });
+
+minBtn?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); minimizeWindow(); });
 
 init().then(() => inputEl.focus()).catch(() => inputEl.focus());

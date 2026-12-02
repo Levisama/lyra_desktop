@@ -29,10 +29,10 @@ function textFromMessage(msg) {
   const pickParts = (parts) => {
     if (!Array.isArray(parts)) return '';
     return parts
-      .filter((part) => part && (part.type === 'text' || typeof part.text === 'string'))
-      .map((part) => part.text || part.content || '')
+      .filter((part) => part && part.type === 'text' && typeof part.text === 'string')
+      .map((part) => part.text.trim())
       .filter(Boolean)
-      .join('\n')
+      .join('\n\n')
       .trim();
   };
 
