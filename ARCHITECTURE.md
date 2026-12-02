@@ -69,10 +69,14 @@ La arquitectura separa la **UI de escritorio**, un **daemon local** y el **servi
   - Crear sesiones y enviar prompts.
   - Esperar respuesta del asistente consultando mensajes de sesión.
   - Filtrar razonamiento interno y devolver solo texto de respuesta.
+  - Filtrar razonamiento interno y devolver solo texto de respuesta.
+  - Aplicar fallback de modelos y registrar eventos/métricas en SQLite.
 - **Endpoints**:
   - `GET /health` — estado de OpenCode y daemon.
+  - `GET /models` / `POST /model` — catálogo y selección de modelo.
   - `POST /session` — crea/reusa sesión de trabajo.
-  - `POST /prompt` — envía texto y retorna respuesta.
+  - `POST /prompt` — envía texto y retorna respuesta (con fallback).
+  - `GET /stats` / `POST /feedback` — métricas y feedback local.
 
 ### 3. OpenCode Service
 
