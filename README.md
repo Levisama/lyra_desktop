@@ -8,6 +8,8 @@ Lyra ofrece un overlay rápido, residente y con estética macOS oscura para hace
 - **Overlay de escritorio** con activación global `Super+A`.
 - **Integración con OpenCode** por API local (`/api/session`, `/api/session/:id/prompt`, `/api/model`).
 - **Daemon Lyra** en Node.js para orquestación y comunicación con OpenCode.
+- **Fallback de modelos**: selector manual y cambio automático ante límites/errores.
+- **Persistencia local Lyra**: SQLite (`~/.local/share/lyra/lyra.db`) para sesiones, métricas, eventos de modelo y feedback.
 - **Modo residente**: minimizar/ocultar y reapertura rápida.
 - **Binario compilado Tauri** para arranque rápido (fallback a `tauri dev`).
 - **Servicio systemd de usuario** para el daemon (`lyra-daemon.service`).
@@ -20,8 +22,9 @@ lyra/
 ├── apps/
 │   ├── daemon/                  # Daemon Node.js (API local para la UI)
 │   │   └── src/
-│   │       ├── index.js         # HTTP API: /health, /session, /prompt
+│   │       ├── index.js         # HTTP API: /health, /session, /prompt, /models, /model, /stats, /feedback
 │   │       ├── opencode-client.js
+│   │       ├── store.js         # Persistencia SQLite local
 │   │       └── check-opencode.js
 │   └── desktop/                 # App Tauri + Vite + JS
 │       ├── src/                 # Frontend (UI)
